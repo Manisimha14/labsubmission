@@ -80,11 +80,7 @@ public class Project {
     }
 
     public void setTechStack(List<Skill> techStack) {
-        if(this.techStack == null){
-            this.techStack = new ArrayList<>();
-        }
-
-        this.techStack.addAll(techStack);
+        this.techStack = techStack == null ? new ArrayList<>() : new ArrayList<>(techStack);
     }
 
     public Developer getOwner() {
@@ -116,6 +112,17 @@ public class Project {
             this.members = new ArrayList<>();
         }
         this.members.addAll(members);
+    }
+
+    public void addMember(ProjectMember member) {
+        if (this.members == null) {
+            this.members = new ArrayList<>();
+        }
+        this.members.add(member);
+    }
+
+    public void setMembers(List<ProjectMember> members) {
+        this.members = members == null ? new ArrayList<>() : new ArrayList<>(members);
     }
 
     public LocalDateTime getCreatedAt() {

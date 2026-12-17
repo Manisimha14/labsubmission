@@ -1,0 +1,406 @@
+{
+  "info": {
+    "_postman_id": "b38a0a18-7f6a-4a44-8ba3-517afe0d291d",
+    "name": "DevConnect LAB 01",
+    "description": "Developer and project API flows. Run in collection order to create and reuse developerId and projectId.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "developerId", "value": "" },
+    { "key": "projectId", "value": "" },
+    { "key": "email", "value": "" },
+    { "key": "phoneNumber", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('health check returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('health response is healthy', function () { pm.expect(pm.response.text()).to.include('HEALTHY'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI document",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v3/api-docs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('OpenAPI document returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('OpenAPI document describes both APIs', function () { const api = pm.response.json(); pm.expect(api.paths).to.have.property('/api/v1/developers'); pm.expect(api.paths).to.have.property('/api/v1/projects'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Developers",
+      "item": [
+        {
+          "name": "List developers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/developers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('developer list returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('developer list is an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create developer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('email', 'postman-' + Date.now() + '@example.test');",
+                  "pm.collectionVariables.set('phoneNumber', '+1555' + String(Math.floor(Math.random() * 1000000000)).padStart(9, '0'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('developer is created', function () { pm.response.to.have.status(201); });",
+                  "const developer = pm.response.json();",
+                  "pm.collectionVariables.set('developerId', developer.id);",
+                  "pm.test('created developer response has its ID and skills', function () { pm.expect(developer.id).to.be.a('number'); pm.expect(developer.skills).to.include('Java'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Developer\",\n  \"email\": \"{{email}}\",\n  \"phoneNumber\": \"{{phoneNumber}}\",\n  \"bio\": \"Created by the DevConnect Postman collection\",\n  \"yearsOfExperience\": 5,\n  \"githubUrl\": \"https://github.com/example\",\n  \"skills\": [\"Java\", \"Spring\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/developers"
+          }
+        },
+        {
+          "name": "Get created developer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('developer lookup returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('developer is persisted', function () { pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('developerId'))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search developers by skill",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/developers/search?skill=Java&name=Postman&count=10"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('developer search returns 200 and an array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test('search finds the created developer', function () { pm.expect(pm.response.json().some(function (d) { return d.id === Number(pm.collectionVariables.get('developerId')); })).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replace developer",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Developer\",\n  \"email\": \"{{email}}\",\n  \"phoneNumber\": \"{{phoneNumber}}\",\n  \"bio\": \"Replaced by the collection\",\n  \"yearsOfExperience\": 6,\n  \"githubUrl\": null,\n  \"linkedInUrl\": null,\n  \"skills\": [\"Java\", \"Kotlin\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('developer replacement returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('replacement fields persisted', function () { const d = pm.response.json(); pm.expect(d.bio).to.eql('Replaced by the collection'); pm.expect(d.skills).to.include('Kotlin'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patch developer",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Patched by the collection\",\n  \"githubUrl\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/developers/{{developerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('developer patch returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('patch changes only supplied fields', function () { const d = pm.response.json(); pm.expect(d.bio).to.eql('Patched by the collection'); pm.expect(d.email).to.eql(pm.collectionVariables.get('email')); pm.expect(d.githubUrl).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duplicate developer returns conflict",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate Developer\",\n  \"email\": \"{{email}}\",\n  \"phoneNumber\": \"{{phoneNumber}}\",\n  \"bio\": \"Duplicate conflict check\",\n  \"yearsOfExperience\": 1,\n  \"skills\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/developers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('duplicate developer returns 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "item": [
+        {
+          "name": "List projects",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('project list returns 200 and an array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create project",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"DevConnect Postman Project\",\n  \"description\": \"Project created by the DevConnect Postman collection\",\n  \"ownerId\": {{developerId}},\n  \"techStack\": [\"Java\", \"Spring Boot\"],\n  \"githubUrl\": \"https://github.com/example/devconnect\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('project is created', function () { pm.response.to.have.status(201); });",
+                  "const project = pm.response.json();",
+                  "pm.collectionVariables.set('projectId', project.id);",
+                  "pm.test('owner is persisted as a project member', function () { pm.expect(project.ownerId).to.eql(Number(pm.collectionVariables.get('developerId'))); pm.expect(project.members.some(function (member) { return member.role === 'OWNER'; })).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get created project",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('project lookup returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('project is persisted', function () { pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('projectId'))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search projects by skill",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/search?skill=Java"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('project search returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('search finds the created project', function () { pm.expect(pm.response.json().some(function (p) { return p.id === Number(pm.collectionVariables.get('projectId')); })).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get projects by developer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/projects/developers/{{developerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('developer project lookup returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('owned project is included', function () { pm.expect(pm.response.json().some(function (p) { return p.id === Number(pm.collectionVariables.get('projectId')); })).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Replace project",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectTitle\": \"DevConnect Postman Project v2\",\n  \"description\": \"Project replaced by the collection\",\n  \"ownerId\": {{developerId}},\n  \"techStack\": [\"Java\", \"Kotlin\"],\n  \"githubUrl\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('project replacement returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('replacement fields persisted', function () { const p = pm.response.json(); pm.expect(p.projectTitle).to.eql('DevConnect Postman Project v2'); pm.expect(p.techStack).to.include('Kotlin'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Patch project",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Patched by the collection\",\n  \"githubUrl\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/projects/{{projectId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('project patch returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('patch preserves omitted fields', function () { const p = pm.response.json(); pm.expect(p.description).to.eql('Patched by the collection'); pm.expect(p.projectTitle).to.eql('DevConnect Postman Project v2'); pm.expect(p.githubUrl).to.eql(null); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
