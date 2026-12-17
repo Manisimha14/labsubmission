@@ -8,9 +8,7 @@ import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import org.springframework.stereotype.Service;
 
-import javax.swing.text.html.Option;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class DeveloperServiceImpl implements DeveloperService {
@@ -28,12 +26,12 @@ public class DeveloperServiceImpl implements DeveloperService {
 
     @Override
     public DeveloperResponseDTO getDeveloperById(Long developerId) {
-        Optional<Developer> developer =  developerRepository.findById(developerId)
+        Developer developer = developerRepository.findById(developerId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Developer", "id", developerId
                 ));
 
-        return DeveloperResponseDTO.from(developer.get());
+        return DeveloperResponseDTO.from(developer);
     }
 
     @Override
